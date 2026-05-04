@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "dgSpecHash": "9mb0BTOmbuk=",
+  "success": true,
+  "projectFilePath": "C:\\My\\KoreForge2\\tools\\KoreForge.DocBook\\src\\KoreForge.DocBook\\KoreForge.DocBook.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\deric\\.nuget\\packages\\markdig\\0.37.0\\markdig.0.37.0.nupkg.sha512",
+    "C:\\Users\\deric\\.nuget\\packages\\questpdf\\2024.3.4\\questpdf.2024.3.4.nupkg.sha512"
+  ],
+  "logs": []
+}
