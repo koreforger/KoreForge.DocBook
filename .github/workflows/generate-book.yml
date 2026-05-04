@@ -1,0 +1,84 @@
+name: Generate Reference Book
+
+on:
+  workflow_dispatch:
+
+jobs:
+  generate-book:
+    name: Build PDF Reference Book
+    runs-on: ubuntu-latest
+
+    steps:
+      # ── Workspace shell (has builder.config.json, docs/ecosystem/) ──────────
+      - name: Checkout workspace root
+        uses: actions/checkout@v4
+        with:
+          repository: koreforger/KoreForge.Kafka.Vue
+          ref: development
+          path: workspace
+
+      # ── DocBook tool itself ─────────────────────────────────────────────────
+      - name: Checkout KoreForge.DocBook
+        uses: actions/checkout@v4
+        with:
+          path: workspace/tools/KoreForge.DocBook
+
+      # ── Eco-system repos referenced by BookManifest ─────────────────────────
+      - name: Checkout eco-system repos
+        run: |
+          repos=(
+            KoreForge.Jex
+            KoreForge.Data
+            KoreForge.OData
+            KoreForge.Metrics
+            KoreForge.Metrics.AspNet
+            KoreForge.Logging
+            KoreForge.Logging.Serilog
+            KoreForge.AppLifecycle
+            KoreForge.Kafka
+            KoreForge.Web
+            KoreForge.Scripts
+          )
+          for repo in "${repos[@]}"; do
+            git clone --depth 1 --branch development \
+              "https://github.com/koreforger/${repo}.git" \
+              "workspace/eco-system/${repo}"
+          done
+
+      # ── .NET build & run ────────────────────────────────────────────────────
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build KoreForge.DocBook
+        working-directory: workspace/tools/KoreForge.DocBook
+        run: dotnet build src/KoreForge.DocBook/KoreForge.DocBook.csproj -c Release
+
+      - name: Generate Reference PDF
+        working-directory: workspace/tools/KoreForge.DocBook
+        run: |
+          mkdir -p "${{ github.workspace }}/artifacts"
+          dotnet run --project src/KoreForge.DocBook/KoreForge.DocBook.csproj \
+            -c Release --no-build -- \
+            "${{ github.workspace }}/workspace" \
+            "${{ github.workspace }}/artifacts/KoreForge-Reference.pdf"
+
+      # ── Publish ─────────────────────────────────────────────────────────────
+      - name: Upload PDF artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KoreForge-Reference
+          path: artifacts/KoreForge-Reference.pdf
+          retention-days: 90
+
+      - name: Publish to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: reference-book/latest
+          name: "KoreForge Ecosystem Reference Book"
+          body: |
+            Auto-generated PDF reference book for the KoreForge ecosystem.
+            Triggered manually via **workflow_dispatch**.
+          prerelease: true
+          files: artifacts/KoreForge-Reference.pdf
